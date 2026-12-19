@@ -248,6 +248,14 @@ button:active:not(:disabled){transform:scale(.97)}
 #pauseOv button{min-width:220px;background:rgba(255,255,255,.14);color:#fff}#pauseOv .pri{background:#fff;color:#111}
 #lookHint{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;background:rgba(16,18,22,.55);border-radius:10px;padding:4px 10px;pointer-events:none;display:none}
 #xh.ads{--xs:46px!important}
+#rotOv{position:absolute;inset:0;z-index:9;display:none;place-content:center;justify-items:center;gap:14px;text-align:center;padding:28px;background:rgba(10,11,14,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#s-game.port #rotOv{display:grid}
+#rotOv h2{font-size:22px;font-weight:600}#rotOv p{font-size:14px;color:#b9bec6;max-width:300px;line-height:1.6}
+#rotOv .ph{width:64px;height:64px;color:#f0694f;animation:rotPh 2.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes rotPh{0%,15%{transform:rotate(0)}45%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#rotOv .ph{animation:none;transform:rotate(-90deg)}}
+#fpsPill{font-variant-numeric:tabular-nums;font-size:12px;min-width:58px;justify-content:center}
+.ab .cd,.rb .cd{transition:transform .12s linear}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -319,6 +327,7 @@ button:active:not(:disabled){transform:scale(.97)}
       <button class="ri" id="goBadges"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/></svg></span><span class="tx"><b data-t="badgesT">أوسمتي</b><small id="badgeTxt"></small></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button>
       <button class="ri" id="sndT"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></svg></span><span class="tx"><b data-t="soundT">الصوت</b><small data-t="soundD">صوت مختلف لكل سلاح</small></span><span class="tog"></span></button>
       <button class="ri" id="vibT"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></svg></span><span class="tx"><b data-t="vibT">الاهتزاز</b><small id="vibD"></small></span><span class="tog"></span></button>
+      <button class="ri" id="fpsT"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 16.5a8 8 0 1115 0"/><path d="M12 13.5l3.5-4"/></svg></span><span class="tx"><b data-t="fpsT">عداد الفريمات</b><small data-t="fpsD">يبين سرعة اللعبة جوه الماتش</small></span><span class="tog"></span></button>
       <button class="ri" id="goHow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 114 1.6c-.9.7-1.8 1.2-1.8 2.4M12 16.5v.1"/></svg></span><span class="tx"><b data-t="how">إزاي تلعب</b><small data-t="howD">القواعد والأمان والتظبيط</small></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button>
     </div>
     <p class="foot" data-t="free">مجانية بالكامل. مفيش حاجة تتشترى، وكل الأسلحة متساوية.</p>
@@ -514,6 +523,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <button class="pill" id="micBtn" hidden aria-label="mic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/></svg></button>
     <div class="pill t" id="hTime">0:00</div>
     <div class="pill" id="hScore"></div>
+    <div class="pill" id="fpsPill" hidden>-- FPS</div>
   </div>
   <button id="gyro" data-t="gyro"></button>
   <div class="hud bot">
@@ -538,6 +548,7 @@ button:active:not(:disabled){transform:scale(.97)}
   <div class="pill" id="powerPill" hidden></div>
   <div id="bossBar" hidden><span data-t="boss">الزعيم</span><div><i id="bossFill"></i></div></div>
   <div id="cnt"></div>
+  <div id="rotOv"><svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><h2 data-t="rotT">لف الموبايل بالعرض</h2><p id="rotP"></p><button class="pri" id="rotBtn" hidden data-t="rotBtn">اقفل على العرض</button></div>
   <div id="ov"><h2 id="ovT"></h2><div id="ovS"></div><div class="n" id="ovN"></div></div>
 </section>
 
@@ -636,7 +647,7 @@ const STR={
  boardEmpty:['العب ماتش أونلاين مع صحابك والترتيب هيظهر هنا.','Play an online match with friends and the ranking shows up here.'],
  seasonOf:['موسم','Season'],daysLeft:['فاضل','left:'],dayW:['يوم','days'],pts:['نقطة','pts'],winsW:['فوز','wins'],
  badgesT:['أوسمتي','My badges'],newBadge:['وسام جديد','New badge'],
- soundT:['الصوت','Sound'],soundD:['صوت مختلف لكل سلاح','A different sound for each blaster'],vibT:['الاهتزاز','Vibration'],vibOk:['الموبايل بيهتز لما تتصاب أو تصيب','The phone vibrates when you tag or get tagged'],vibNo:['متصفح الموبايل ده مش بيدعم الاهتزاز (زي الآيفون)','This browser does not support vibration (like iPhone)'],
+ soundT:['الصوت','Sound'],rotT:['لف الموبايل بالعرض','Turn your phone sideways'],rotIOS:['الماتش بيتلعب بالعرض. لو الشاشة مش بتلف، اقفل «قفل الدوران» من مركز التحكم.','Matches are played sideways. If the screen does not turn, switch off Rotation Lock in Control Centre.'],rotAnd:['الماتش بيتلعب بالعرض. لف الموبايل أو دوس تحت عشان نقفله على العرض.','Matches are played sideways. Turn your phone, or tap below to lock it sideways.'],rotOn:['الماتش شغال، لف الموبايل بسرعة.','The match is running, turn your phone quickly.'],rotBtn:['اقفل على العرض','Lock sideways'],fpsT:['عداد الفريمات','Frame counter'],fpsD:['يبين سرعة اللعبة جوه الماتش','Shows the frame rate during a match'],soundD:['صوت مختلف لكل سلاح','A different sound for each blaster'],vibT:['الاهتزاز','Vibration'],vibOk:['الموبايل بيهتز لما تتصاب أو تصيب','The phone vibrates when you tag or get tagged'],vibNo:['متصفح الموبايل ده مش بيدعم الاهتزاز (زي الآيفون)','This browser does not support vibration (like iPhone)'],
  micT:['صوت الأوضة','Room voice'],micOff:['اقفل وافتح عشان تكلم صحابك وإنتم بتلعبوا','Turn on to talk with friends while you play'],micOn:['المايك شغال','Mic on'],micMute:['المايك مكتوم','Mic muted'],micDenied:['محتاج إذن المايك','Microphone permission is needed'],
  clipT:['لقطة الختام','Final shot replay'],clipShare:['شارك اللقطة','Share the replay'],clipPrep:['بيجهّز اللقطة…','Preparing the replay…'],clipReady:['فيديو قصير لآخر إصابة، تقدر تبعته على الواتساب.','A short video of your last hit to send on WhatsApp.'],
  clipImg:['المتصفح ده مش بيسجل فيديو، فهتتشارك صورة اللقطة.','This browser cannot record video, so the shot is shared as a picture.'],clipSaved:['اتحفظت اللقطة','Replay saved'],clipFail:['المشاركة مقفولة هنا. جرّبها من اللينك الكامل.','Sharing is blocked here. Try it from the full link.'],daily:['تحديات اليوم','Today\'s challenges'],avatar:['شخصيتك','Your character'],days:['أيام','days'],chDone:['تحدي خلص','Challenge done'],inRow:['ورا بعض','in a row'],boss:['زعيم الدرونز','Drone boss'],bossIn:['الزعيم جه!','The boss is here!'],bossDown:['وقّعت الزعيم!','Boss down!'],profile:['ملفك','Profile'],calShort:['متظبّط','calibrated'],notcalShort:['مش متظبّط','not calibrated'],
@@ -749,7 +760,7 @@ function renderHome(){
   $('#avSel').innerHTML=AVATARS.map((a,i)=>`<button aria-pressed="${i===P.av}" data-a="${i}">${a}</button>`).join('');
   const st=$('#streakTag');st.hidden=!(P.streak>0&&(P.lastDay===dayKey()||P.lastDay===dayKey(new Date(Date.now()-864e5))));st.textContent=`🔥 ${P.streak} ${t('days')}`;
   renderDaily();
-  $('#sndT').setAttribute('aria-pressed',P.sound!==false);$('#vibT').setAttribute('aria-pressed',P.vib!==false);
+  $('#sndT').setAttribute('aria-pressed',P.sound!==false);$('#fpsT').setAttribute('aria-pressed',!!P.fps);$('#vibT').setAttribute('aria-pressed',P.vib!==false);
   $('#vibD').textContent=navigator.vibrate?t('vibOk'):t('vibNo');
   $('#badgeTxt').textContent=`${(P.badges||[]).length}/${BADGES.length}`;
   $('#seasonTxt').textContent=seasonLabel();
@@ -838,7 +849,7 @@ async function startCam(facing='environment'){
 }
 function stopCam(){if(stream)stream.getTracks().forEach(x=>x.stop());stream=null;camOK=false}
 let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;for(const c of[scene,fx]){c.width=W*DPR;c.height=H*DPR}if(G3)G3.resize(W,H)}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;for(const c of[scene,fx]){c.width=W*DPR;c.height=H*DPR}if(G3)G3.resize(W,H);try{rotCheck()}catch(e){}}
 addEventListener('resize',resize);resize();
 
 // demo room: figures wearing marker colours walk around
@@ -1022,7 +1033,7 @@ function cdView(){
   $('#abShield').classList.toggle('ready',tm>=G.shieldReady);$('#abHeal').classList.toggle('ready',tm>=G.healReady);
   const left=Math.max(0,G.endAt-Date.now());
   if(mode==='drones')$('#hTime').textContent=fmt(Math.max(0,Date.now()-G.startWall));
-  else $('#hTime').textContent=fmt(left);
+  else $('#hTime').textContent=fmt(mode==='practice'&&G.startAt===Infinity?60000:left);
 }
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
@@ -1076,12 +1087,14 @@ const teamMode=m=>m==='teams'||m==='flags';
 
 /* ---------- local modes ---------- */
 async function startLocal(m){
-  askMotion();loadSounds();
+  askMotion();loadSounds();tryLand();
   show('s-game');mode=m;await load3D();await startCam();
   Object.assign(G,{hp:6,max:6,score:0,shots:0,hits:0,kills:0,deaths:0,wave:1,combo:0,streak:0,power:null,over:false,shieldUntil:0,shieldReady:0,healReady:0,downUntil:0});
   drones=[];beams=[];parts=[];marks=[];pops=[];clipReset();if(m==='drones')loadQR();if(m==='practice')loadAI();makeDummies('play');
-  G.startAt=now()+3000;G.startWall=Date.now()+3000;G.endAt=m==='practice'?Date.now()+63000:0;G.lastSpawn=-1e9;
-  setupHUD();countdown();loopOn();keepAwake(true);
+  G.startAt=Infinity;G.startWall=Infinity;G.endAt=0;G.lastSpawn=-1e9;G.rotPaused=false;G.paused=false;$('#pauseOv').classList.remove('on');
+  setupHUD();loopOn();keepAwake(true);
+  // the countdown starts only once the phone is sideways
+  whenLand(()=>{G.startAt=now()+3000;G.startWall=Date.now()+3000;G.endAt=m==='practice'?Date.now()+63000:0;countdown()});
   if(m==='drones'&&!use3D())gyroSetup();else $('#gyro').style.display='none';
   if(use3D())motionCheck();
 }
@@ -1195,7 +1208,7 @@ const acc=()=>G.shots?Math.round(G.hits/G.shots*100)+'%':'0%';
 /* ---------- render loop ---------- */
 let raf=0,lastT=0;
 function loopOn(){if(!raf){lastT=now();raf=requestAnimationFrame(loop)}}
-function stopLoop(){cancelAnimationFrame(raf);raf=0;mode=null;drones=[];$('#gyro').style.display='none';if(G3)G3.stop();$('#s-game').classList.remove('g3on');video.style.transform='';scene.style.transform='';G.paused=false;$('#pauseOv').classList.remove('on')}
+function stopLoop(){cancelAnimationFrame(raf);raf=0;mode=null;G.waitLand=null;G.rotPaused=false;unLand();$('#s-game').classList.remove('port');$('#fpsPill').hidden=true;lastVT='';drones=[];$('#gyro').style.display='none';if(G3)G3.stop();$('#s-game').classList.remove('g3on');video.style.transform='';scene.style.transform='';G.paused=false;$('#pauseOv').classList.remove('on')}
 function loop(ts){
   raf=requestAnimationFrame(loop);
   const dt=Math.min(.05,(ts-lastT)/1000);lastT=ts;
@@ -1203,36 +1216,48 @@ function loop(ts){
   if(G.trigger&&P.weapon==='spark')fire();
   const on3=use3D();
   if(on3){G3.setShield(G.shieldUntil);if(!G.paused&&now()>=G.startAt&&!G.over)G3.update(dt);else G3.update(0);G3.render();
-    const z=G3.zoom();video.style.transform=z>1.001?`scale(${z})`:'';scene.style.transform=video.style.transform}
+    const z=G3.zoom(),vt=z>1.001?`scale(${z.toFixed(3)})`:'';if(vt!==lastVT){lastVT=vt;video.style.transform=vt;scene.style.transform=vt}}
   else if(mode==='drones'&&!G.paused)droneStep(dt);
   if(mode==='practice'&&!G.over&&!G.paused&&G.endAt&&Date.now()>G.endAt)endLocal();
-  const c=fxx;c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,W,H);
-  if(mode==='drones'&&!on3){[...drones].sort((a,b)=>b.d-a.d).forEach(d=>drawDrone(c,d))}
-  if(on3&&mode==='drones')for(const o of G3.offscreen()){const r=Math.min(W,H)*.42,x=W/2+Math.cos(o.ang)*Math.min(W*.46,r*W/Math.min(W,H)),y=H/2+Math.sin(o.ang)*Math.min(H*.42,r*H/Math.min(W,H));
-    c.save();c.translate(x,y);c.rotate(o.ang);c.fillStyle=o.near?'#ff4a3d':o.boss?'#ffd166':'rgba(255,255,255,.9)';c.beginPath();c.moveTo(16,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore()}
+  fpsTick(ts);
   const tm=now();
-  beams=beams.filter(b=>tm-b.t<140);
+  beams=beams.filter(b=>tm-b.t<140);parts=parts.filter(p=>tm-p.t<600);pops=pops.filter(p=>tm-p.t<900);marks=marks.filter(m=>tm-m.t<260);
+  const arrows=on3&&mode==='drones'?G3.offscreen():[],shieldRing=!on3&&Date.now()<G.shieldUntil;
+  const need=(mode==='drones'&&!on3&&drones.length)||arrows.length||beams.length||parts.length||pops.length||marks.length||shieldRing;
+  const c=fxx;
+  if(need||fxWas){c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,W,H)}fxWas=!!need;
+  if(need){
+  if(mode==='drones'&&!on3){[...drones].sort((a,b)=>b.d-a.d).forEach(d=>drawDrone(c,d))}
+  for(const o of arrows){const r=Math.min(W,H)*.42,x=W/2+Math.cos(o.ang)*Math.min(W*.46,r*W/Math.min(W,H)),y=H/2+Math.sin(o.ang)*Math.min(H*.42,r*H/Math.min(W,H));
+    c.save();c.translate(x,y);c.rotate(o.ang);c.fillStyle=o.near?'#ff4a3d':o.boss?'#ffd166':'rgba(255,255,255,.9)';c.beginPath();c.moveTo(16,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore()}
   for(const b of beams){const k=1-(tm-b.t)/140;c.globalAlpha=k;c.lineCap='round';
     c.strokeStyle=b.c;c.lineWidth=7*k;c.globalAlpha=k*.55;c.beginPath();c.moveTo(W*.62,H+10);c.lineTo(W/2,H/2);c.stroke();
     c.globalAlpha=k;c.strokeStyle='#fff';c.lineWidth=2*k;c.stroke();c.globalAlpha=1}
-  parts=parts.filter(p=>tm-p.t<600);
   for(const p of parts){const k=1-(tm-p.t)/600;p.x+=p.vx;p.y+=p.vy;p.vy+=.15;c.globalAlpha=k*.9;c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,2.6*k+.8,0,7);c.fill();c.globalAlpha=1}
-  pops=pops.filter(p=>tm-p.t<900);
   for(const p of pops){const k=(tm-p.t)/900;c.globalAlpha=1-k;c.font='600 18px "IBM Plex Sans Arabic",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(p.txt,p.x,p.y-20-k*46);c.globalAlpha=1}
-  if(mode==='drones'){const b=on3?G3.boss():drones.find(d=>d.boss);$('#bossBar').hidden=!b;if(b)$('#bossFill').style.width=(b.hp/b.max*100)+'%'}else $('#bossBar').hidden=true;
-  const pp=$('#powerPill');if(G.power&&tm<G.power.until){pp.hidden=false;pp.textContent=`${POWERS[G.power.k].e} ${Math.ceil((G.power.until-tm)/1000)}`}else pp.hidden=true;
-  marks=marks.filter(m=>tm-m.t<260);
   for(const m of marks){const k=1-(tm-m.t)/260,s=18+10*(1-k);c.globalAlpha=k;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();
     c.moveTo(W/2-s,H/2-s);c.lineTo(W/2-s/2,H/2-s/2);c.moveTo(W/2+s,H/2-s);c.lineTo(W/2+s/2,H/2-s/2);c.moveTo(W/2-s,H/2+s);c.lineTo(W/2-s/2,H/2+s/2);c.moveTo(W/2+s,H/2+s);c.lineTo(W/2+s/2,H/2+s/2);c.stroke();c.globalAlpha=1}
-  if(!on3&&Date.now()<G.shieldUntil){c.strokeStyle='rgba(140,210,255,.45)';c.lineWidth=4;c.strokeRect(5,5,W-10,H-10)}
+  if(shieldRing){c.strokeStyle='rgba(140,210,255,.45)';c.lineWidth=4;c.strokeRect(5,5,W-10,H-10)}
+  }
+  // HUD text and bars change slowly, so they are written 10 times a second instead of every frame
+  if(mode&&mode!=='cal'&&tm-lastUI>100){lastUI=tm;
+    if(mode==='drones'){const b=on3?G3.boss():drones.find(d=>d.boss);$('#bossBar').hidden=!b;if(b)$('#bossFill').style.width=(b.hp/b.max*100)+'%'}else $('#bossBar').hidden=true;
+    const pp=$('#powerPill');if(G.power&&tm<G.power.until){pp.hidden=false;pp.textContent=`${POWERS[G.power.k].e} ${Math.ceil((G.power.until-tm)/1000)}`}else pp.hidden=true;
+    cdView();downView()}
   // live aim hint in practice/online: crosshair turns coral when a target colour is under it
   if(mode&&mode!=='cal'&&mode!=='drones')aimHint();
-  if(mode&&mode!=='cal'){cdView();downView();if(!G.over){captureFrame();if(clipPending&&now()>=clipPending){clipPending=0;takeClip()}qrScan()}}
+  if(mode&&mode!=='cal'&&!G.over){captureFrame();if(clipPending&&now()>=clipPending){clipPending=0;takeClip()}qrScan()}
 }
-let aimFrame=0;
+let aimLast=0,lastUI=0,fxWas=true,lastVT='';
+const fpsS={t:0,n:0};
+function fpsTick(ts){
+  const el=$('#fpsPill');if(!P.fps||!mode||mode==='cal'){if(!el.hidden)el.hidden=true;return}
+  if(el.hidden){el.hidden=false;fpsS.t=ts;fpsS.n=0}
+  fpsS.n++;if(ts-fpsS.t>=500){el.textContent=Math.round(fpsS.n*1000/(ts-fpsS.t))+' FPS';fpsS.t=ts;fpsS.n=0}
+}
 function aimHint(){
-  if(++aimFrame%4)return;
-  if(AI.state==='ready'&&camOK&&(mode==='practice'||(room&&(room.hit||'outfit')==='outfit'))){if(!AI.busy&&now()-(AI.lastAim||0)>450){AI.lastAim=now();aiView(W_()).then(v=>{$('#xh').classList.toggle('lock',!!(v&&poseAtCenter(v.poses,W_())))})}return}
+  const tm=now();if(tm-aimLast<120)return;aimLast=tm;
+  if(AI.state==='ready'&&camOK&&(mode==='practice'||(room&&(room.hit||'outfit')==='outfit'))){if(!G.trigger&&!AI.busy&&now()-(AI.lastAim||0)>650){AI.lastAim=now();aiView(W_()).then(v=>{$('#xh').classList.toggle('lock',!!(v&&poseAtCenter(v.poses,W_())))})}return}
   const hues=aimHues();
   const m=hues.length?matchColour(grab(W_().area,zoomOf()),hues.map(h=>h.hue)):null;
   $('#xh').classList.toggle('lock',!!m);
@@ -1249,8 +1274,37 @@ function downView(){
 $('#quitBtn').onclick=e=>{e.stopPropagation();pauseGame(true)};
 function pauseGame(on){
   if(on){$('#pauseOv').classList.add('on');$('#recenterBtn').hidden=!use3D();if(!isOnline()&&!G.paused){G.paused=true;G.pauseAt=Date.now()}}
-  else{$('#pauseOv').classList.remove('on');if(G.paused){const d=Date.now()-G.pauseAt;G.paused=false;if(G.endAt)G.endAt+=d;if(G.startWall)G.startWall+=d}}
+  else{$('#pauseOv').classList.remove('on');if(G.paused&&!G.rotPaused)unpause()}
 }
+function unpause(){const d=Date.now()-G.pauseAt;G.paused=false;if(G.endAt)G.endAt+=d;if(G.startWall)G.startWall+=d}
+
+/* ---------- landscape during matches ----------
+   Android (Chrome): fullscreen + a real orientation lock, from a tap.
+   iPhone (Safari): no lock exists for web pages, so the match waits behind a "turn your phone" screen while the phone is upright. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canLock=()=>!IOS&&typeof screen!=='undefined'&&!!(screen.orientation&&screen.orientation.lock);
+function tryLand(){
+  if(!canLock())return;const so=screen.orientation,de=document.documentElement;
+  const lock=()=>so.lock('landscape').catch(()=>{});
+  try{if(document.fullscreenElement||matchMedia('(display-mode: standalone)').matches)lock();
+    else if(de.requestFullscreen)de.requestFullscreen({navigationUI:'hide'}).then(lock).catch(()=>lock())}catch(e){}
+}
+function unLand(){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}}
+function isPortrait(){return innerHeight>innerWidth}
+function whenLand(f){if(!isPortrait())f();else{G.waitLand=f;rotCheck()}}
+function rotCheck(){
+  const sg=$('#s-game'),inMatch=!!mode&&mode!=='cal'&&!G.over,port=inMatch&&isPortrait();
+  sg.classList.toggle('port',port);
+  if(port){const p=$('#rotP');p.textContent=isOnline()&&now()>=G.startAt?t('rotOn'):IOS?t('rotIOS'):canLock()?t('rotAnd'):t('rotIOS').split('.')[0]+'.';$('#rotBtn').hidden=!canLock()}
+  if(!inMatch)return;
+  if(!isOnline()){
+    if(port&&!G.paused&&now()>=G.startAt){G.paused=true;G.rotPaused=true;G.pauseAt=Date.now()}
+    else if(!port&&G.rotPaused){G.rotPaused=false;if(!$('#pauseOv').classList.contains('on'))unpause()}
+  }
+  if(!port&&G.waitLand){const f=G.waitLand;G.waitLand=null;f()}
+}
+$('#rotBtn').onclick=e=>{e.stopPropagation();tryLand()};
+addEventListener('orientationchange',()=>setTimeout(resize,120));
 $('#resumeBtn').onclick=e=>{e.stopPropagation();pauseGame(false)};
 $('#recenterBtn').onclick=e=>{e.stopPropagation();askMotion();if(G3)G3.recenter();pauseGame(false)};
 $('#leaveBtn').onclick=e=>{e.stopPropagation();pauseGame(false);quitGame()};
@@ -1503,9 +1557,9 @@ async function netShot(w){
 }
 async function startOnline(){
   mode=room.mode;show('s-game');loadSounds();await load3D();await startCam();
-  Object.assign(G,{over:false,combo:0,streak:0,power:null,ovSticky:false,qrCd:{}});beams=[];parts=[];marks=[];pops=[];clipReset();loadQR();loadAI();
+  Object.assign(G,{over:false,combo:0,streak:0,power:null,ovSticky:false,qrCd:{},paused:false,rotPaused:false});beams=[];parts=[];marks=[];pops=[];clipReset();loadQR();loadAI();
   G.startAt=now()+Math.max(0,hostT(room.goAt)-Date.now());G.endAt=hostT(room.endAt);G.shieldReady=0;G.healReady=0;
-  makeDummies('play');setupHUD();countdown();loopOn();keepAwake(true);$('#gyro').style.display='none';if(use3D())motionCheck();
+  makeDummies('play');setupHUD();countdown();loopOn();keepAwake(true);$('#gyro').style.display='none';if(use3D())motionCheck();rotCheck();
   const p=room.players[myId];
   if(room.mode==='inf'&&p)feed(p.team==='Z'?`<b style="color:#f0694f">${t('zom')}</b>`:`<b>${t('hum')}</b>`);
 }
@@ -1561,7 +1615,7 @@ $('#modeSel').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('#timeSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)toHost({t:'set',mins:+b.dataset.n})});
 $('#pList').addEventListener('click',e=>{const sc=e.target.closest('[data-scan]');if(sc){e.stopPropagation();openCal('s-online','outfit',sc.dataset.scan);return}const r=e.target.closest('[data-swap]');if(r)toHost({t:'set',swap:r.dataset.swap})});
 $('#hitSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)toHost({t:'set',hit:b.dataset.h})});
-$('#startBtn').onclick=()=>toHost({t:'start'});
+$('#startBtn').onclick=()=>{tryLand();toHost({t:'start'})};
 $('#lobbySw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;if(i!==P.color){P.color=i;P.hue=null;saveP();renderHome();pushMe()}});
 $('#shareBtn').onclick=async()=>{
   const url=location.origin+location.pathname+'?r='+room.code;
@@ -1573,6 +1627,7 @@ $('#shareBtn').onclick=async()=>{
 /* ---------- settings toggles ---------- */
 $('#sndT').onclick=()=>{P.sound=P.sound===false;saveP();renderHome();snd('tick')};
 $('#vibT').onclick=()=>{P.vib=P.vib===false;saveP();renderHome();buzz(30)};
+$('#fpsT').onclick=()=>{P.fps=!P.fps;saveP();renderHome()};
 
 /* ---------- script loader ---------- */
 function loadScript(url){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=url;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}

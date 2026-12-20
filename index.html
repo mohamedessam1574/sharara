@@ -1340,24 +1340,84 @@ function loadPeer(){
 const rcode=()=>Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
 const me=()=>({name:P.name||(L==='ar'?'لاعب':'Player'),color:P.color,hue:myHue(),cal:P.hue!=null,weapon:P.weapon,av:P.av});
 function netFail(msg){toast(msg);$('#hostBtn').disabled=false;$('#joinBtn').disabled=false}
+// STUN finds a direct path; TURN relays media when phones sit behind mobile-carrier NAT
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};
+
+/* ---------- relay: when phones can't reach each other directly (mobile data, strict Wi-Fi),
+   game messages go through a public MQTT server over a normal secure websocket ---------- */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const rtopic=(code,to)=>'shr1/'+code+'/'+to;
+function mqttLink(url,onMsg){ // a tiny MQTT 3.1.1 client: connect, subscribe, publish (QoS 0)
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const str=x=>{const b=enc.encode(x);return[b.length>>8,b.length&255,...b]};
+  const len=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o};
+  const pkt=(h,body)=>new Uint8Array([h,...len(body.length),...body]);
+  let ws,buf=new Uint8Array(0),ready=false,pid=1,ping=null,closed=false;const subs=[],queue=[];
+  const L={url,get ready(){return ready},
+    sub(topic){subs.push(topic);if(ready)ws.send(pkt(0x82,[0,pid++&255||1,...str(topic),0]))},
+    pub(topic,obj){const body=[...str(topic),...enc.encode(JSON.stringify(obj))];const p=pkt(0x30,body);if(ready)ws.send(p);else queue.push(p)},
+    close(){closed=true;clearInterval(ping);try{ws.send(new Uint8Array([0xe0,0]));ws.close()}catch(e){}}};
+  L.opened=new Promise((res,rej)=>{
+    try{ws=new WebSocket(url,'mqtt')}catch(e){return rej(e)}
+    ws.binaryType='arraybuffer';const to=setTimeout(()=>{rej(new Error('timeout'));try{ws.close()}catch(e){}},6000);
+    ws.onopen=()=>ws.send(pkt(0x10,[...str('MQTT'),4,2,0,60,...str('shr'+Math.random().toString(36).slice(2,12))]));
+    ws.onerror=()=>{clearTimeout(to);rej(new Error('ws'))};
+    ws.onclose=()=>{clearTimeout(to);ready=false;clearInterval(ping);if(!closed&&L.onclose)L.onclose()};
+    ws.onmessage=e=>{
+      const d=new Uint8Array(e.data),nb=new Uint8Array(buf.length+d.length);nb.set(buf);nb.set(d,buf.length);buf=nb;
+      for(;;){
+        if(buf.length<2)break;let i=1,n=0,m=1,c;do{if(i>=buf.length)return;c=buf[i++];n+=(c&127)*m;m*=128}while(c&128);
+        if(buf.length<i+n)break;const h0=buf[0],type=h0>>4,body=buf.slice(i,i+n);buf=buf.slice(i+n);
+        if(type===2){clearTimeout(to);if(body[1]!==0){rej(new Error('refused'));return}ready=true;for(const t of subs)ws.send(pkt(0x82,[0,pid++&255||1,...str(t),0]));while(queue.length)ws.send(queue.shift());ping=setInterval(()=>{try{ws.send(new Uint8Array([0xc0,0]))}catch(e){}},25000);res(L)}
+        else if(type===3){const tl=(body[0]<<8)|body[1],topic=dec.decode(body.subarray(2,2+tl)),o=2+tl+(((h0>>1)&3)?2:0);try{onMsg(topic,JSON.parse(dec.decode(body.subarray(o))))}catch(err){}}
+      }
+    };
+  });
+  return L;
+}
+// connect to every broker that answers; resolves with the list (may be empty)
+async function relayUp(onMsg,subTopic){
+  const links=BROKERS.map(u=>{const l=mqttLink(u,(t,m)=>onMsg(t,m,l));l.sub(subTopic);return l});
+  const ok=[];await Promise.all(links.map(l=>l.opened.then(()=>ok.push(l)).catch(()=>{try{l.close()}catch(e){}})));
+  return ok;
+}
+// a relay "connection" looks like a PeerJS DataConnection to the rest of the game
+function relayConn(link,code,to){return{peer:to,open:true,relay:true,last:Date.now(),send(m){if(this.open)link.pub(rtopic(code,to),{f:'host',m})},close(){this.open=false}}}
+
 $('#hostBtn').onclick=async()=>{
   askMotion();loadSounds();load3D();
-  if(inFrame||!window.RTCPeerConnection){toast(t('needFull'));return}
+  if(inFrame){toast(t('needFull'));return}
   $('#hostBtn').disabled=true;toast(t('connecting'));
-  try{await loadPeer()}catch(e){return netFail(t('netErr'))}
+  let peerOK=!!window.RTCPeerConnection;if(peerOK)try{await loadPeer()}catch(e){peerOK=false}
+  const begin=(code,id,peer)=>{
+    net={peer,host:true,code,conns:new Map(),relays:[]};myId=id;
+    room={code,mode:'ffa',mins:5,hit:'outfit',phase:'lobby',players:{},hostId:id};
+    addPlayer(id,me());enterLobby();
+    // the relay listens on the room's topic so friends on mobile data can still join
+    relayUp((topic,d,link)=>{
+      if(!net||!net.host||net.code!==code||!d||typeof d!=='object'||typeof d.f!=='string'||d.f.length>64)return;
+      let c=net.conns.get(d.f);
+      if(d.m&&d.m.t==='hello'){if(c&&!c.relay)return;if(c&&c.relay){c.last=Date.now();return}c=relayConn(link,code,d.f);}
+      else if(!c||!c.relay)return;
+      c.last=Date.now();if(d.m&&d.m.t==='ping')return;hostRecv(d.f,d.m,c);
+    },rtopic(code,'h')).then(ls=>{if(net&&net.code===code)net.relays=ls});
+    clearInterval(net.relayTick);net.relayTick=setInterval(()=>{ // keep relay players fresh; drop the ones that went quiet
+      if(!net||!net.host){return}const ts=Date.now();
+      net.conns.forEach((c,id)=>{if(!c.relay)return;c.send({t:'ping'});if(ts-c.last>20000){c.open=false;net.conns.delete(id);if(room&&room.players[id]){delete room.players[id];syncAll()}}});
+    },4000);
+  };
+  if(!peerOK){begin(rcode(),'h-'+Math.random().toString(36).slice(2,10),null);return}
   const tryHost=(left)=>{
-    const code=rcode(),peer=new window.Peer(PREFIX+code);
-    peer.on('open',id=>{
-      net={peer,host:true,code,conns:new Map()};myId=id;
-      room={code,mode:'ffa',mins:5,hit:'outfit',phase:'lobby',players:{},hostId:id};
-      addPlayer(id,me());enterLobby();
-    });
+    const code=rcode(),peer=new window.Peer(PREFIX+code,ICE);let done=false;
+    const fallback=setTimeout(()=>{if(!done){done=true;try{peer.destroy()}catch(e){}begin(code,'h-'+Math.random().toString(36).slice(2,10),null)}},7000);
+    peer.on('open',id=>{if(done)return;done=true;clearTimeout(fallback);begin(code,id,peer)});
     wirePeer(peer);
     peer.on('connection',c=>{
       c.on('data',d=>hostRecv(c.peer,d,c));
-      c.on('close',()=>{net&&net.conns.delete(c.peer);if(room&&room.players[c.peer]){delete room.players[c.peer];syncAll()}});
+      c.on('close',()=>{net&&net.conns.get(c.peer)===c&&net.conns.delete(c.peer);if(room&&room.players[c.peer]&&!(net&&net.conns.get(c.peer))){delete room.players[c.peer];syncAll()}});
     });
-    peer.on('error',e=>{if(e.type==='unavailable-id'&&left>0){peer.destroy();tryHost(left-1)}else if(!net)netFail(t('netErr'))});
+    peer.on('error',e=>{if(e.type==='unavailable-id'&&left>0&&!done){done=true;clearTimeout(fallback);peer.destroy();tryHost(left-1)}
+      else if(!done){done=true;clearTimeout(fallback);try{peer.destroy()}catch(x){}begin(code,'h-'+Math.random().toString(36).slice(2,10),null)}});
     peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   };
   tryHost(3);
@@ -1365,23 +1425,45 @@ $('#hostBtn').onclick=async()=>{
 $('#joinBtn').onclick=()=>{askMotion();loadSounds();load3D();joinRoom($('#codeIn').value)};
 async function joinRoom(code){
   code=(code||'').toUpperCase().trim();if(code.length!==4){$('#codeIn').focus();return}
-  if(inFrame||!window.RTCPeerConnection){toast(t('needFull'));return}
+  if(inFrame){toast(t('needFull'));return}
   $('#joinBtn').disabled=true;toast(t('connecting'));
-  try{await loadPeer()}catch(e){return netFail(t('netErr'))}
-  const peer=new window.Peer();wirePeer(peer);
+  let peerOK=!!window.RTCPeerConnection;if(peerOK)try{await loadPeer()}catch(e){peerOK=false}
+  let peer=null,picked=false,relayLinks=[],relayStarted=false,relayId=null,watch=null;
+  const lost=()=>{if(net){toast(t('lost'));const wasPlaying=isOnline();leaveNet();if(wasPlaying){G.over=true;stopLoop();stopCam()}show('s-home')}};
+  const give=()=>{if(picked)return;picked=true;clearTimeout(to);try{peer&&peer.destroy()}catch(e){}relayLinks.forEach(l=>l.close());netFail(t('noRoom'))};
+  const to=setTimeout(give,15000);
+  // plan B: the relay, used when the direct connection doesn't open
+  const startRelay=()=>{
+    if(relayStarted||picked)return;relayStarted=true;relayId=myId||('r-'+Math.random().toString(36).slice(2,10));
+    relayUp((topic,d,link)=>{
+      if(!d||d.f!=='host'||!d.m)return;
+      if(!picked){
+        picked=true;clearTimeout(to);myId=relayId;
+        const conn={peer:'host',open:true,relay:true,send(m){if(this.open)link.pub(rtopic(code,'h'),{f:relayId,m})},close(){this.open=false;link.close()}};
+        relayLinks.filter(l=>l!==link).forEach(l=>l.close());
+        try{if(peer&&!net)peer.destroy()}catch(e){}
+        net={peer:peer&&!peer.destroyed?peer:null,host:false,code,conn,relay:true,last:Date.now()};
+        clearInterval(watch);watch=setInterval(()=>{if(!net||net.conn!==conn){clearInterval(watch);return}conn.send({t:'ping'});if(Date.now()-net.last>20000){clearInterval(watch);lost()}},4000);
+      }
+      if(net&&net.relay&&net.conn.relay){net.last=Date.now();if(d.m.t!=='ping')clientRecv(d.m)}
+    },rtopic(code,relayId)).then(ls=>{relayLinks=ls;if(picked&&net&&net.relay)return;if(!ls.length&&!peerOK)give();ls.forEach(l=>l.pub(rtopic(code,'h'),{f:relayId,m:{t:'hello',p:me()}}))});
+  };
+  if(!peerOK){startRelay();return}
+  peer=new window.Peer(ICE);wirePeer(peer);
+  const relayTimer=setTimeout(startRelay,4500);
   peer.on('open',id=>{
-    myId=id;const c=peer.connect(PREFIX+code,{reliable:true});
-    const to=setTimeout(()=>{if(!net){peer.destroy();netFail(t('noRoom'))}},12000);
-    c.on('open',()=>{clearTimeout(to);net={peer,host:false,code,conn:c};c.send({t:'hello',p:me()})});
-    c.on('data',clientRecv);
-    c.on('close',()=>{if(net){toast(t('lost'));const wasPlaying=isOnline();leaveNet();if(wasPlaying){G.over=true;stopLoop();stopCam()}show('s-home')}});
+    if(picked)return;myId=id;const c=peer.connect(PREFIX+code,{reliable:true});
+    c.on('open',()=>{if(picked){try{c.close()}catch(e){}return}picked=true;clearTimeout(to);clearTimeout(relayTimer);relayLinks.forEach(l=>l.close());net={peer,host:false,code,conn:c};c.send({t:'hello',p:me()})});
+    c.on('data',d=>{if(net&&net.conn===c)clientRecv(d)});
+    c.on('close',()=>{if(net&&net.conn===c)lost()});
   });
-  peer.on('error',e=>{if(!net)netFail(e.type==='peer-unavailable'?t('noRoom'):t('netErr'))});
+  peer.on('error',e=>{if(!picked){clearTimeout(relayTimer);startRelay()}});
 }
 function leaveNet(){
   if(!net)return;voiceStop();const n=net;net=null;room=null;lastPhase=null;
   try{if(n.host)n.conns.forEach(c=>c.close());else n.conn.close()}catch(e){}
-  try{n.peer.destroy()}catch(e){}
+  try{n.relays&&n.relays.forEach(l=>l.close())}catch(e){}clearInterval(n.relayTick);
+  try{n.peer&&n.peer.destroy()}catch(e){}
   $('#hostBtn').disabled=false;$('#joinBtn').disabled=false;
 }
 function toHost(m){if(!net)return;if(net.host)hostRecv(myId,m);else try{net.conn.send(m)}catch(e){}}
